@@ -1,7 +1,7 @@
 [project]
 name = "einvoice-assistant"
 version = "0.1.0"
-description = "Add your description here"
+description = "API that validates and explains Turkish e-invoices (UBL-TR)"
 readme = "README.md"
 authors = [
     { name = "Mehmet Güler", email = "mhmetglr.q@gmail.com" }
