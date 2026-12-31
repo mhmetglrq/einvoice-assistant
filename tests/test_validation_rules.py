@@ -7,6 +7,7 @@ from einvoice_assistant.models.invoice import Invoice
 from einvoice_assistant.parser.ubl import parse_invoice
 from einvoice_assistant.validation.issues import IssueCode
 from einvoice_assistant.validation.rules import validate_invoice
+from tests.tax_id import is_valid_vkn
 
 SAMPLE = Path(__file__).parent.parent / "samples" / "valid_invoice.xml"
 
@@ -39,9 +40,12 @@ def test_wrong_net_total_is_reported(invoice: Invoice) -> None:
 def test_wrong_payable_total_is_reported(invoice: Invoice) -> None:
     broken = invoice.model_copy(update={"payable_total": Decimal("1600.00")})
 
-    codes = [issue.code for issue in validate_invoice(broken)]
+    issues = validate_invoice(broken)
+    assert len(issues) == 1
+    assert issues[0].code == IssueCode.PAYABLE_TOTAL_MISMATCH
+    assert issues[0].expected == Decimal("1700.00")
+    assert issues[0].actual == Decimal("1600.00")
 
-    assert codes == [IssueCode.PAYABLE_TOTAL_MISMATCH]
 
 def test_one_kurus_difference_is_allowed(invoice: Invoice) -> None:
     broken = invoice.model_copy(update={"payable_total": Decimal("1700.01")})
@@ -49,3 +53,17 @@ def test_one_kurus_difference_is_allowed(invoice: Invoice) -> None:
     codes = [issue.code for issue in validate_invoice(broken)]
 
     assert codes == []
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("1234567890", True),
+        ("0123456789", True),
+        ("1234567891", False),
+        ("123", False),
+        ("12345abc90", False),
+    ],
+)
+def test_vkn(value: str, expected: bool) -> None:
+    assert is_valid_vkn(value) == expected
