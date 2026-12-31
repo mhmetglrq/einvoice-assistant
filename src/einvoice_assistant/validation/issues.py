@@ -15,5 +15,5 @@ class ValidationIssue(BaseModel):
     code: IssueCode
     message: str
     field: str | None = None
-    expected: Decimal
-    actual: Decimal
+    expected: Decimal | None = None
+    actual: Decimal | None = None

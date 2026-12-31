@@ -6,6 +6,13 @@ from tests.tax_id import is_valid_tax_id
 
 TOLERANCE = Decimal("0.01")
 
+PLACEHOLDER_CUSTOMER_TAX_IDS = frozenset(
+    {
+        "11111111111",  # final consumer who did not share a TCKN
+        "2222222222",  # foreign customer without a Turkish tax ID
+    }
+)
+
 
 def check_vat_total(invoice: Invoice) -> list[ValidationIssue]:
     expected = sum((line.vat_amount for line in invoice.lines), Decimal("0.00"))
@@ -53,16 +60,29 @@ def check_payable_total(invoice: Invoice) -> list[ValidationIssue]:
 
 
 def check_tax_ids(invoice: Invoice) -> list[ValidationIssue]:
-    parties = {"supplier": invoice.supplier, "customer": invoice.customer}
-    return [
-        ValidationIssue(
-            code=IssueCode.INVALID_TAX_ID,
-            message=f"The {role} tax ID is not a valid VKN or TCKN.",
-            field=f"The {role} tax ID is not a valid VKN or TCKN.",
+    issues: list[ValidationIssue] = []
+
+    for role, party in {
+        "supplier": invoice.supplier,
+        "customer": invoice.customer,
+    }.items():
+        # in: kümede var mı? C#'taki Contains.
+        is_placeholder = (
+            role == "customer" and party.tax_id in PLACEHOLDER_CUSTOMER_TAX_IDS
         )
-        for role, party in parties.items()
-        if not is_valid_tax_id(party.tax_id)
-    ]
+        # continue: bu tarafı geç, sıradakine bak.
+        if is_placeholder or is_valid_tax_id(party.tax_id):
+            continue
+        # append = List.Add
+        issues.append(
+            ValidationIssue(
+                code=IssueCode.INVALID_TAX_ID,
+                message=f"The {role} tax ID is not a valid VKN or TCKN.",
+                field=f"{role}.tax_id",
+            )
+        )
+
+    return issues
 
 
 RULES = [
