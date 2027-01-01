@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from einvoice_assistant.models.invoice import Invoice
 from einvoice_assistant.validation.issues import IssueCode, ValidationIssue
-from tests.tax_id import is_valid_tax_id
+from einvoice_assistant.validation.tax_id import is_valid_tax_id
 
 TOLERANCE = Decimal("0.01")
 

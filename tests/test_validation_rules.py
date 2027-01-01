@@ -10,7 +10,7 @@ from einvoice_assistant.validation.rules import (
     check_tax_ids,
     validate_invoice,
 )
-from tests.tax_id import is_valid_vkn
+from einvoice_assistant.validation.tax_id import is_valid_tax_id, is_valid_vkn
 
 SAMPLE = Path(__file__).parent.parent / "samples" / "valid_invoice.xml"
 
@@ -91,3 +91,15 @@ def test_placeholder_tax_id_is_rejected_for_supplier(invoice: Invoice) -> None:
     issues = check_tax_ids(sample)
     assert len(issues) == 1
     assert issues[0].field == "supplier.tax_id"
+
+
+@pytest.mark.parametrize(
+    ("tckn", "expected"),
+    [
+        ("10000000146", True),
+        ("10000000147", False),
+        ("01234567890", False),
+    ],
+)
+def test_tckn(tckn: str, expected: bool) -> None:
+    assert is_valid_tax_id(tckn) == expected
